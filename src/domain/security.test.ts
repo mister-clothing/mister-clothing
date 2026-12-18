@@ -21,7 +21,7 @@ describe("role policy", () => {
 
 describe("fixed identity", () => {
   it("uses the approved Mister Clothing identity", () => {
-    expect(fixedIdentity).toEqual({ workspace: "Mister Clothing", product: "G2W", owner: "Milan Singal", username: "milan" });
+    expect(fixedIdentity).toEqual({ workspace: "Mister Clothing", owner: "Dikshit Surana", username: "dikshit" });
   });
 });
 

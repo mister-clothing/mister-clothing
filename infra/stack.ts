@@ -9,16 +9,16 @@ import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { Queue,QueueEncryption } from "aws-cdk-lib/aws-sqs";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { LambdaDestination } from "aws-cdk-lib/aws-s3-notifications";
-import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { CfnOIDCProvider, Effect, FederatedPrincipal, PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import { CfnBudget } from "aws-cdk-lib/aws-budgets";
 
-export interface G2WStackProps extends StackProps { environmentName:"development"|"preview"|"production"|"test"; monthlyBudget:number }
+export interface G2WStackProps extends StackProps { environmentName:"development"|"preview"|"production"|"test"; monthlyBudget:number; vercelTeamSlug?:string; vercelProject?:string }
 
 export class G2WStack extends Stack {
   constructor(scope:Construct,id:string,props:G2WStackProps){super(scope,id,props);const suffix=props.environmentName;
     const capacity:{[name:string]:[number,number]}={identities:[4,4],workspaces:[4,4],inventory:[8,8],catalogues:[3,3],audit:[2,2],rateLimits:[3,3]};
     const tables=Object.fromEntries(Object.entries(capacity).map(([name,[read,write]])=>[name,new Table(this,`${name}Table`,{tableName:`mister-clothing-${name}-${suffix}`,partitionKey:{name:"pk",type:AttributeType.STRING},sortKey:{name:"sk",type:AttributeType.STRING},billingMode:BillingMode.PROVISIONED,readCapacity:read,writeCapacity:write,pointInTimeRecoverySpecification:{pointInTimeRecoveryEnabled:true,recoveryPeriodInDays:35},deletionProtection:true,removalPolicy:RemovalPolicy.RETAIN,timeToLiveAttribute:name==="identities"||name==="audit"||name==="rateLimits"?"ttl":undefined})]));
-    const bucket=new Bucket(this,"Images",{bucketName:undefined,blockPublicAccess:BlockPublicAccess.BLOCK_ALL,encryption:BucketEncryption.S3_MANAGED,enforceSSL:true,versioned:true,removalPolicy:RemovalPolicy.RETAIN,autoDeleteObjects:false,cors:[{allowedMethods:[HttpMethods.POST,HttpMethods.GET,HttpMethods.HEAD],allowedOrigins:props.environmentName==="production"?["https://mister-clothing.vercel.app","https://mister-clothing.vercel.app"]:["http://localhost:3000"],allowedHeaders:["content-type"],maxAge:300}],lifecycleRules:[{id:"quarantine",prefix:"quarantine/",expiration:Duration.days(1)},{id:"exports",prefix:"exports/",expiration:Duration.days(7)},{id:"old-versions",noncurrentVersionExpiration:Duration.days(7)}]});
+    const bucket=new Bucket(this,"Images",{bucketName:undefined,blockPublicAccess:BlockPublicAccess.BLOCK_ALL,encryption:BucketEncryption.S3_MANAGED,enforceSSL:true,versioned:true,removalPolicy:RemovalPolicy.RETAIN,autoDeleteObjects:false,cors:[{allowedMethods:[HttpMethods.POST,HttpMethods.GET,HttpMethods.HEAD],allowedOrigins:props.environmentName==="production"?["https://mister-clothing.vercel.app"]:["http://localhost:3000"],allowedHeaders:["content-type"],maxAge:300}],lifecycleRules:[{id:"quarantine",prefix:"quarantine/",expiration:Duration.days(1)},{id:"exports",prefix:"exports/",expiration:Duration.days(7)},{id:"old-versions",noncurrentVersionExpiration:Duration.days(7)}]});
     new BucketDeployment(this,"HealthObject",{sources:[Source.data("ready","ok")],destinationBucket:bucket,destinationKeyPrefix:"health",prune:false});
     const processor=new LambdaFunction(this,"ImageProcessor",{runtime:Runtime.NODEJS_22_X,handler:"image-processor.handler",timeout:Duration.seconds(30),memorySize:1024,environment:{BUCKET:bucket.bucketName,INVENTORY_TABLE:tables.inventory.tableName,WORKSPACES_TABLE:tables.workspaces.tableName},code:Code.fromAsset(path.join(import.meta.dirname,"lambda"))});
     bucket.grantReadWrite(processor);tables.inventory.grantWriteData(processor);tables.workspaces.grantWriteData(processor);bucket.addEventNotification(EventType.OBJECT_CREATED,new LambdaDestination(processor),{prefix:"quarantine/"});
@@ -27,6 +27,26 @@ export class G2WStack extends Stack {
     const budgetControl=new LambdaFunction(this,"BudgetControl",{runtime:Runtime.NODEJS_22_X,handler:"index.handler",timeout:Duration.seconds(10),memorySize:256,environment:{AWS_ACCOUNT_ID:this.account,BUDGET_NAME:`MisterClothing-${suffix}`},code:Code.fromInline(`const {BudgetsClient,DescribeBudgetCommand,UpdateBudgetCommand}=require('@aws-sdk/client-budgets');const c=new BudgetsClient({region:'us-east-1'});exports.handler=async(e)=>{const n=Number(e.budgetUsd);if(!Number.isInteger(n)||n<5||n>500)throw new Error('Invalid budget');const a=(await c.send(new DescribeBudgetCommand({AccountId:process.env.AWS_ACCOUNT_ID,BudgetName:process.env.BUDGET_NAME}))).Budget;a.BudgetLimit={Amount:String(n),Unit:'USD'};await c.send(new UpdateBudgetCommand({AccountId:process.env.AWS_ACCOUNT_ID,NewBudget:a}));return{budgetUsd:n};};`)});
     budgetControl.addToRolePolicy(new PolicyStatement({effect:Effect.ALLOW,actions:["budgets:ViewBudget","budgets:ModifyBudget"],resources:["*"]}));
     new CfnBudget(this,"MonthlyBudget",{budget:{budgetName:`MisterClothing-${suffix}`,budgetType:"COST",timeUnit:"MONTHLY",budgetLimit:{amount:props.monthlyBudget,unit:"USD"}}});
+    // Vercel runtime identity: production functions exchange their Vercel OIDC token for this role,
+    // so no long-lived AWS keys live in Vercel. One OIDC provider per issuer per account: the
+    // production stack creates it, other environments reuse it by ARN.
+    let vercelRole:Role|undefined;
+    if(props.vercelTeamSlug&&props.vercelProject){
+      const issuer=`oidc.vercel.com/${props.vercelTeamSlug}`,audience=`https://vercel.com/${props.vercelTeamSlug}`;
+      const providerArn=`arn:aws:iam::${this.account}:oidc-provider/${issuer}`;
+      if(props.environmentName==="production")new CfnOIDCProvider(this,"VercelOidcProvider",{url:`https://${issuer}`,clientIdList:[audience]});
+      vercelRole=new Role(this,"VercelRuntimeRole",{roleName:`mister-clothing-vercel-${suffix}`,maxSessionDuration:Duration.hours(1),description:"Assumed by Mister Clothing Vercel functions through Vercel OIDC",
+        assumedBy:new FederatedPrincipal(providerArn,{StringEquals:{[`${issuer}:aud`]:audience,[`${issuer}:sub`]:`owner:${props.vercelTeamSlug}:project:${props.vercelProject}:environment:${suffix}`}},"sts:AssumeRoleWithWebIdentity")});
+      vercelRole.addToPolicy(new PolicyStatement({sid:"Tables",actions:["dynamodb:GetItem","dynamodb:PutItem","dynamodb:UpdateItem","dynamodb:DeleteItem","dynamodb:Query","dynamodb:ConditionCheckItem"],resources:Object.values(tables).map(table=>table.tableArn)}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"BucketHealth",actions:["s3:ListBucket"],resources:[bucket.bucketArn]}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"QuarantineUploads",actions:["s3:PutObject"],resources:[bucket.arnForObjects("quarantine/*")]}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"PrivateReads",actions:["s3:GetObject"],resources:[bucket.arnForObjects("workspaces/*"),bucket.arnForObjects("exports/*"),bucket.arnForObjects("health/*")]}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"PhotoDelete",actions:["s3:DeleteObject"],resources:[bucket.arnForObjects("workspaces/*/items/*/images/*")]}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"ExportJobs",actions:["sqs:SendMessage"],resources:[exportQueue.queueArn]}));
+      vercelRole.addToPolicy(new PolicyStatement({sid:"BudgetControl",actions:["lambda:InvokeFunction"],resources:[budgetControl.functionArn]}));
+      if(props.environmentName==="production"){const provider=this.node.tryFindChild("VercelOidcProvider");if(provider)vercelRole.node.addDependency(provider);}
+    }
+    if(vercelRole)new CfnOutput(this,"VercelRoleArn",{value:vercelRole.roleArn});
     for(const[name,table]of Object.entries(tables))new CfnOutput(this,`${name}TableName`,{value:table.tableName});new CfnOutput(this,"BucketName",{value:bucket.bucketName});new CfnOutput(this,"BudgetFunctionName",{value:budgetControl.functionName});new CfnOutput(this,"ExportQueueUrl",{value:exportQueue.queueUrl});
   }
 }

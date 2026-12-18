@@ -1,4 +1,5 @@
-import { S3Client, GetObjectCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { s3 } from "@/aws/config";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { parseEnv } from "@/config/env";
@@ -14,8 +15,6 @@ export function validateUpload(input:{contentType:string;bytes:number;imageCount
 export const quarantineKey=(workspaceId:string,itemId:string,imageId:string)=>`quarantine/workspaces/${workspaceId}/items/${itemId}/images/${imageId}/source`;
 export const finalImageKeys=(workspaceId:string,itemId:string,imageId:string,version:string)=>({original:`workspaces/${workspaceId}/items/${itemId}/images/${imageId}/${version}/original`,display:`workspaces/${workspaceId}/items/${itemId}/images/${imageId}/${version}/display.webp`,thumbnail:`workspaces/${workspaceId}/items/${itemId}/images/${imageId}/${version}/thumbnail.webp`});
 
-let client:S3Client|undefined;
-function s3(){return client??=new S3Client({region:parseEnv().AWS_REGION});}
 export async function signQuarantineUpload(key:string,contentType:string,bytes:number){const bucket=parseEnv().G2W_BUCKET;if(!bucket)throw new Error("Image storage is not configured");return createPresignedPost(s3(),{Bucket:bucket,Key:key,Expires:300,Fields:{"Content-Type":contentType},Conditions:[["content-length-range",1,bytes],["eq","$Content-Type",contentType],["eq","$key",key]]});}
 export async function signImageRead(key:string){const bucket=parseEnv().G2W_BUCKET;if(!bucket)throw new Error("Image storage is not configured");return getSignedUrl(s3(),new GetObjectCommand({Bucket:bucket,Key:key}),{expiresIn:300});}
 export async function readPrivateImage(key:string){const bucket=parseEnv().G2W_BUCKET;if(!bucket)throw new Error("Image storage is not configured");const object=await s3().send(new GetObjectCommand({Bucket:bucket,Key:key}));if(!object.Body)throw new Error("Photo is unavailable");return{body:object.Body.transformToWebStream(),contentType:object.ContentType||"application/octet-stream"};}

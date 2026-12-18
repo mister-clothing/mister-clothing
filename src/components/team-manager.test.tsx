@@ -4,11 +4,11 @@ import {cleanup,fireEvent,render,screen,waitFor,within} from "@testing-library/r
 import {afterEach,expect,it,vi} from "vitest";
 vi.mock("next/navigation",()=>({useRouter:()=>({refresh:vi.fn()})}));
 import {TeamManager} from "./team-manager";
-const users=[{userId:"owner",username:"milan",displayName:"Milan Singal",role:"owner" as const},{userId:"peer",username:"peer",displayName:"Peer Manager",role:"manager" as const},{userId:"sales",username:"sales",displayName:"Sales Person",role:"salesperson" as const}];
+const users=[{userId:"owner",username:"dikshit",displayName:"Dikshit Surana",role:"owner" as const},{userId:"peer",username:"peer",displayName:"Peer Manager",role:"manager" as const},{userId:"sales",username:"sales",displayName:"Sales Person",role:"salesperson" as const}];
 afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
 it("keeps the owner protected while managers can edit and delete other users",()=>{
  render(<TeamManager users={users} role="manager" actorId="current"/>);
- expect(within(screen.getByText("Milan Singal").closest("section")!).queryByRole("button")).not.toBeInTheDocument();
+ expect(within(screen.getByText("Dikshit Surana").closest("section")!).queryByRole("button")).not.toBeInTheDocument();
  expect(screen.getAllByRole("button",{name:"Edit user"})).toHaveLength(2);expect(screen.getAllByRole("button",{name:"Delete user"})).toHaveLength(2);
  const salesCard = within(screen.getByText("Sales Person").closest("section")!);
  expect(salesCard.getByText("Salesperson")).toHaveClass("team-role");

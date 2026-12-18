@@ -5,6 +5,7 @@ const optionalName = z.string().min(3).max(255).optional();
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   AWS_REGION: z.literal("ap-south-1").default("ap-south-1"),
+  AWS_ROLE_ARN: z.string().startsWith("arn:aws:iam::").optional(),
   G2W_IDENTITIES_TABLE: optionalName,
   G2W_WORKSPACES_TABLE: optionalName,
   G2W_INVENTORY_TABLE: optionalName,

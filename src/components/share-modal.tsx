@@ -87,7 +87,7 @@ function ShareSession({items,onClose}:{items:ShareItem[];onClose:()=>void}){
       <button type="button" onClick={download} disabled={!ready||busy||!prepared?.files.length}>Download images</button>
       <button type="button" data-native-share-adapter="0.1" className="button primary" onClick={share} disabled={!ready||busy}><img src="/icons/whatsapp.svg" width={20} height={20} alt="" aria-hidden="true"/> Open device share</button>
     </div>
-    <p className="customer-share-disclaimer">Choose WhatsApp and recipients in your device’s share sheet. If file sharing is unavailable, download images and attach them manually. Opening the share sheet does not confirm delivery.</p>
+    <p className="customer-share-disclaimer">Choose WhatsApp or WhatsApp Business and recipients in your device’s share sheet. If file sharing is unavailable, download images and attach them manually. Opening the share sheet does not confirm delivery.</p>
   </>}>
     <textarea id="customer-share-description" className="customer-share-combined-source" value={customerText} readOnly aria-hidden="true" tabIndex={-1}/>
     <div className="customer-share-layout">

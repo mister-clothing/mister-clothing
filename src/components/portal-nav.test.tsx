@@ -10,14 +10,14 @@ describe("PortalNav",()=>{
   it.each(["owner","manager","salesperson"] as const)("gives %s the shared guide and correct management links",role=>{
     render(<PortalNav role={role}/>);
     expect(screen.getByRole("link",{name:"Stock selection"})).toHaveAttribute("aria-current","page");
-    expect(screen.getByRole("link",{name:"How to use G2W"})).toHaveAttribute("href","/settings/guide");
+    expect(screen.getByRole("link",{name:"How to use Mister Clothing"})).toHaveAttribute("href","/settings/guide");
     expect(Boolean(screen.queryByRole("link",{name:"Team"}))).toBe(role!=="salesperson");
     expect(Boolean(screen.queryByRole("link",{name:"How the system works"}))).toBe(role==="owner");
     expect(Boolean(screen.queryByRole("link",{name:"Infrastructure & budget"}))).toBe(role==="owner");
   });
   it("marks only the current settings page as active",()=>{
     state.path="/settings/guide";render(<PortalNav role="owner"/>);
-    expect(screen.getByRole("link",{name:"How to use G2W"})).toHaveAttribute("aria-current","page");
+    expect(screen.getByRole("link",{name:"How to use Mister Clothing"})).toHaveAttribute("aria-current","page");
     expect(screen.getByRole("link",{name:"Infrastructure & budget"})).not.toHaveClass("active");
   });
 });

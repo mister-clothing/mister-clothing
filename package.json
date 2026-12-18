@@ -17,7 +17,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cdk:synth": "cdk synth"
+    "cdk:synth": "cdk synth",
+    "emulator:setup": "bash -c '. ~/.aws/emulator/9297.env && node scripts/emulator/setup.mjs'",
+    "emulator:workers": "bash -c '. ~/.aws/emulator/9297.env && node scripts/emulator/workers.mjs'",
+    "dev:emulator": "bash -c '. ~/.aws/emulator/9297.env && next dev'",
+    "floci:up": "docker compose -f floci/compose.yaml up -d --wait",
+    "floci:down": "docker compose -f floci/compose.yaml down",
+    "floci:reset": "docker compose -f floci/compose.yaml down -v",
+    "floci:logs": "docker compose -f floci/compose.yaml logs -f floci",
+    "floci:setup": "bash -c '. scripts/floci/floci.env && node scripts/floci/setup.mjs'",
+    "dev:floci": "bash -c '. scripts/floci/floci.env && next dev'"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1163.0",
@@ -27,6 +36,7 @@
     "@aws-sdk/lib-dynamodb": "^3.1163.0",
     "@aws-sdk/s3-presigned-post": "^3.1163.0",
     "@aws-sdk/s3-request-presigner": "^3.1163.0",
+    "@vercel/oidc-aws-credentials-provider": "^4.0.0",
     "hash-wasm": "^4.12.0",
     "jose": "^6.1.2",
     "lucide-react": "^1.70.0",

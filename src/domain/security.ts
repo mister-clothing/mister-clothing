@@ -5,9 +5,8 @@ export type CostState = "normal" | "uploads-paused" | "processing-paused";
 
 export const fixedIdentity = Object.freeze({
   workspace: "Mister Clothing",
-  product: "G2W",
-  owner: "Milan Singal",
-  username: "milan"
+  owner: "Dikshit Surana",
+  username: "dikshit"
 });
 
 export function newId(): string { return uuidv7(); }

@@ -6,14 +6,14 @@ import { G2WStack } from "./stack";
 describe("G2W infrastructure", () => {
   const app=new App(), stack=new G2WStack(app,"Test",{environmentName:"test",monthlyBudget:20,env:{account:"123456789012",region:"ap-south-1"}}), template=Template.fromStack(stack);
   it("blocks every form of public S3 access and requires TLS",()=>{template.hasResourceProperties("AWS::S3::Bucket",{PublicAccessBlockConfiguration:{BlockPublicAcls:true,BlockPublicPolicy:true,IgnorePublicAcls:true,RestrictPublicBuckets:true},BucketEncryption:{ServerSideEncryptionConfiguration:Match.anyValue()},VersioningConfiguration:{Status:"Enabled"}});template.hasResourceProperties("AWS::S3::BucketPolicy",{PolicyDocument:{Statement:Match.arrayWith([Match.objectLike({Effect:"Deny",Principal:{AWS:"*"},Condition:{Bool:{"aws:SecureTransport":"false"}}})])}});});
-  it("allows direct S3 uploads from both production hostnames", () => {
+  it("allows direct S3 uploads from the production hostname", () => {
     const production = new G2WStack(new App(), "Production", {
       environmentName: "production", monthlyBudget: 20, env: { account: "123456789012", region: "ap-south-1" },
     });
     Template.fromStack(production).hasResourceProperties("AWS::S3::Bucket", {
       CorsConfiguration: {
         CorsRules: [Match.objectLike({
-          AllowedOrigins: ["https://mister-clothing.vercel.app", "https://mister-clothing.vercel.app"],
+          AllowedOrigins: ["https://mister-clothing.vercel.app"],
           AllowedMethods: Match.arrayWith(["POST"]),
         })],
       },
@@ -25,6 +25,14 @@ describe("G2W infrastructure", () => {
   it("remains deployable in accounts with the minimum Lambda concurrency quota",()=>{
     template.hasResourceProperties("AWS::Lambda::Function",{Handler:"image-processor.handler",ReservedConcurrentExecutions:Match.absent()});
     template.hasResourceProperties("AWS::Lambda::Function",{Environment:{Variables:Match.objectLike({BUDGET_NAME:"MisterClothing-test"})},ReservedConcurrentExecutions:Match.absent()});
+  });
+  it("lets only the production Vercel project assume a least-privilege runtime role",()=>{
+    const production=Template.fromStack(new G2WStack(new App(),"ProductionOidc",{environmentName:"production",monthlyBudget:20,vercelTeamSlug:"team",vercelProject:"app",env:{account:"123456789012",region:"ap-south-1"}}));
+    production.hasResourceProperties("AWS::IAM::OIDCProvider",{Url:"https://oidc.vercel.com/team",ClientIdList:["https://vercel.com/team"]});
+    production.hasResourceProperties("AWS::IAM::Role",{AssumeRolePolicyDocument:{Statement:[Match.objectLike({Action:"sts:AssumeRoleWithWebIdentity",Condition:{StringEquals:{"oidc.vercel.com/team:aud":"https://vercel.com/team","oidc.vercel.com/team:sub":"owner:team:project:app:environment:production"}}})]}});
+    const policies=JSON.stringify(Object.values(production.findResources("AWS::IAM::Policy")).filter(policy=>JSON.stringify(policy).includes("VercelRuntimeRole")));
+    expect(policies).toContain("sqs:SendMessage");
+    expect(policies).toContain("quarantine/*");expect(policies).not.toContain('"dynamodb:Scan"');expect(policies).not.toContain('"s3:*"');
   });
   it("creates an encrypted export queue with a dead-letter queue",()=>template.hasResourceProperties("AWS::SQS::Queue",Match.objectLike({SqsManagedSseEnabled:true,RedrivePolicy:Match.objectLike({maxReceiveCount:3})})));
 });

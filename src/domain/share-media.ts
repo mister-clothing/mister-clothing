@@ -53,10 +53,10 @@ export async function prepareShareFiles(photos:SharePhotoFile[],mode:PhotoOutput
     context.font="24px sans-serif";
     const lines=wrapText(context,buildCustomerDescription([item],options),1080);
     canvas.width=1200;canvas.height=1040+lines.length*34+50;
-    context.fillStyle="#fdfcf9";context.fillRect(0,0,canvas.width,canvas.height);
+    context.fillStyle="#f9fafd";context.fillRect(0,0,canvas.width,canvas.height);
     const scale=Math.min(1080/image.naturalWidth,940/image.naturalHeight);
     context.drawImage(image,(1200-image.naturalWidth*scale)/2,40+(940-image.naturalHeight*scale)/2,image.naturalWidth*scale,image.naturalHeight*scale);
-    context.fillStyle="#273a36";context.font="24px sans-serif";
+    context.fillStyle="#14162e";context.font="24px sans-serif";
     lines.forEach((line,index)=>context.fillText(line,60,1040+index*34));
     decorated.push(await canvasFile(canvas,`${safeName(item.sku)}-${safeName(photo.imageId)}-details.jpg`));
     canvas.width=canvas.height=1;
@@ -69,9 +69,9 @@ export async function prepareShareFiles(photos:SharePhotoFile[],mode:PhotoOutput
     if(!context)throw new Error("This browser cannot prepare a combined sheet. Choose separate photos.");
     const cellHeight=Math.max(...group.map(image=>Math.ceil(image.naturalHeight/2)));
     canvas.width=1240;canvas.height=40+Math.ceil(group.length/2)*(cellHeight+20);
-    context.fillStyle="#fdfcf9";context.fillRect(0,0,canvas.width,canvas.height);
+    context.fillStyle="#f9fafd";context.fillRect(0,0,canvas.width,canvas.height);
     group.forEach((image,index)=>context.drawImage(image,20+(index%2)*610,20+Math.floor(index/2)*(cellHeight+20),600,image.naturalHeight/2));
-    sheets.push(await canvasFile(canvas,`mister-customer-sheet-${sheets.length+1}.jpg`));canvas.width=canvas.height=1;
+    sheets.push(await canvasFile(canvas,`mister-clothing-customer-sheet-${sheets.length+1}.jpg`));canvas.width=canvas.height=1;
   }
   return sheets;
 }
@@ -83,9 +83,9 @@ async function textCard(name:string,text:string,kind:"description"|"separator"){
   const canvas=document.createElement("canvas"),context=canvas.getContext("2d");
   if(!context)throw new Error("This browser cannot prepare stock separators.");
   canvas.width=1200;canvas.height=kind==="description"?1200:600;
-  context.fillStyle="#f8f4e8";context.fillRect(0,0,canvas.width,canvas.height);
-  context.strokeStyle="#c9a45c";context.lineWidth=8;context.strokeRect(28,28,canvas.width-56,canvas.height-56);
-  context.fillStyle="#1f5537";context.textAlign="center";context.font="700 46px sans-serif";
+  context.fillStyle="#e8eaf8";context.fillRect(0,0,canvas.width,canvas.height);
+  context.strokeStyle="#ffd23f";context.lineWidth=8;context.strokeRect(28,28,canvas.width-56,canvas.height-56);
+  context.fillStyle="#1f2655";context.textAlign="center";context.font="700 46px sans-serif";
   context.fillText(kind==="description"?"MISTER CLOTHING":"NEXT STOCK",canvas.width/2,100);
   context.textAlign="left";context.font=kind==="description"?"32px sans-serif":"700 48px sans-serif";
   const lines=wrapText(context,text,canvas.width-160),lineHeight=kind==="description"?48:68;

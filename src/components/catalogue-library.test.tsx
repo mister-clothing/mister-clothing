@@ -20,6 +20,7 @@ it("opens the same multi-stock share popup from the catalogue card",async()=>{
  fireEvent.click(screen.getByRole("button",{name:/Prepare to share/}));
  expect(screen.getByRole("dialog",{name:"Prepare your share"})).toBeInTheDocument();
  await waitFor(()=>expect(screen.getByRole("button",{name:"Open device share"})).toBeEnabled());
- const description=screen.getByLabelText("Customer-facing description") as HTMLTextAreaElement;
- expect(description.value).toContain("Linen kurta");expect(description.value).toContain("Indigo shirt");
+ const descriptions=(screen.getAllByLabelText("Description sent with this stock") as HTMLTextAreaElement[]).map(field=>field.value);
+ expect(descriptions).toHaveLength(2);
+ expect(descriptions[0]).toContain("Linen kurta");expect(descriptions[1]).toContain("Indigo shirt");
 });

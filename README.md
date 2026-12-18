@@ -7,7 +7,7 @@ Private production stock, image and catalogue portal for Mister Clothing.
 - Next.js 16 and strict TypeScript on Vercel Mumbai (`bom1`).
 - DynamoDB Standard in AWS Mumbai (`ap-south-1`) with workspace-scoped keys, conditional writes, PITR and deletion protection.
 - Private versioned S3 with public access blocked, signed five-minute uploads/reads and quarantine processing.
-- Protected owner Milan Singal (`milan`), manager and salesperson authorization enforced server-side.
+- Protected owner Dikshit Surana (`dikshit`), manager and salesperson authorization enforced server-side.
 - Owner-only infrastructure health and dynamic monthly budget controls; USD 20 default.
 
 No sample inventory is created. No product data is stored in the browser.

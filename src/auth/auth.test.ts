@@ -8,7 +8,7 @@ describe("passwords", () => {
     expect(await verifyPassword(hash, "wrong-password")).toBe(false);
   });
   it("allows the local override only for the owner in development",()=>{
-    const input={configuredPassword:"LocalTest#2026!",username:"milan",password:"LocalTest#2026!"};
+    const input={configuredPassword:"LocalTest#2026!",username:"dikshit",password:"LocalTest#2026!"};
     expect(developmentPasswordMatches({...input,nodeEnv:"development"})).toBe(true);
     expect(developmentPasswordMatches({...input,nodeEnv:"production"})).toBe(false);
     expect(developmentPasswordMatches({...input,nodeEnv:"test"})).toBe(false);

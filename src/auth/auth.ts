@@ -27,7 +27,7 @@ export function validateRecoveryKey(expected: string, supplied: string): boolean
 }
 
 export function developmentPasswordMatches(input:{nodeEnv?:string;configuredPassword?:string;username:string;password:string}):boolean{
-  return input.nodeEnv==="development"&&Boolean(input.configuredPassword)&&input.username==="milan"&&input.password===input.configuredPassword;
+  return input.nodeEnv==="development"&&Boolean(input.configuredPassword)&&input.username==="dikshit"&&input.password===input.configuredPassword;
 }
 
 export function sessionIsValid(session: {

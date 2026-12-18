@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "../privacy/contact";
+import { PolicyLinks } from "../privacy/policy-links";
 
 // Public page: the "Delete account URL" in Google Play's Data safety form.
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function DeleteAccountPage() {
   const subject = encodeURIComponent("Delete my Mister Clothing account");
   return <main className="policy">
     <article className="policy-card">
-      <p className="eyebrow">MISTER CLOTHING APP</p>
+      <p className="eyebrow">MISTER CLOTHING</p>
       <h1>Delete your account</h1>
       <p>This page explains how to delete your account for the <strong>Mister Clothing</strong> Android app by Mister Clothing and the catalogue portal at https://mister-clothing.vercel.app.</p>
 
@@ -40,7 +41,7 @@ export default function DeleteAccountPage() {
       <h2>Data on your phone</h2>
       <p>Uninstalling the app removes everything it stored on your phone. Contacts and Accessibility data are never uploaded, so there is nothing to delete on our side.</p>
 
-      <p className="policy-meta">See the full <a href="/privacy">Privacy Policy</a>.</p>
+      <PolicyLinks current="/delete-account" />
     </article>
   </main>;
 }

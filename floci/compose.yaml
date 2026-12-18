@@ -1,0 +1,29 @@
+# Local AWS backend for testing, using Floci (https://github.com/floci-io/floci).
+# Start:  npm run floci:up      Stop:  npm run floci:down      Wipe all data:  npm run floci:reset
+# Guide:  docs/floci-local-backend.md
+name: mister-clothing-floci
+
+services:
+  floci:
+    image: floci/floci:latest
+    container_name: floci
+    # Only this Mac can reach it, never other devices on the network.
+    ports:
+      - "127.0.0.1:4566:4566"
+    # Floci runs each Lambda function in its own Docker container, so it needs the Docker socket
+    # (and root to use it). This lets Floci start and stop containers on this machine.
+    user: root
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
+    environment:
+      # Keep tables, photos and queues across restarts (saved every few seconds).
+      FLOCI_STORAGE_MODE: hybrid
+      # Lambda containers reach Floci by this name on the Compose network.
+      FLOCI_HOSTNAME: floci
+      FLOCI_DEFAULT_REGION: ap-south-1
+      # Web console at http://localhost:4566/_floci/ui, reachable from this Mac only.
+      FLOCI_SERVICES_UI_BIND_ADDRESS: 127.0.0.1
+
+volumes:
+  floci-data:

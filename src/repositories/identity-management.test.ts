@@ -9,7 +9,7 @@ function seed(user=target,ownerUserId="owner"){send.mockResolvedValueOnce({Item:
 beforeEach(()=>send.mockReset());
 describe("protected team account management",()=>{
  it.each(["manager","owner"] as const)("never lets %s delete the owner",async role=>{
-  seed({...target,userId:"owner",username:"milan",role:"owner"});
+  seed({...target,userId:"owner",username:"dikshit",role:"owner"});
   await expect(deleteTeamUser({...actor,role},"owner")).rejects.toThrow(/owner account is protected/);
   expect(send).toHaveBeenCalledTimes(2);
  });
@@ -37,7 +37,7 @@ describe("protected team account management",()=>{
  });
  it("updates non-owner roles and usernames atomically without returning password hashes",async()=>{
   seed();const result=await updateTeamUser(actor,"sales",{username:"new-sales",displayName:"Updated Name",role:"manager"});
-  const writes=send.mock.calls[2][0].input.TransactItems,profile=writes[1].Put.Item;
+  const writes=send.mock.calls[3][0].input.TransactItems,profile=writes[1].Put.Item;
   expect(profile).toMatchObject({username:"new-sales",displayName:"Updated Name",role:"manager",sessionRevision:2,passwordHash:"private-hash"});
   expect(writes[3].Put.ConditionExpression).toBe("attribute_not_exists(pk)");
   expect(writes[4].Delete.Key).toEqual({pk:"USERNAME#sales",sk:"IDENTITY"});

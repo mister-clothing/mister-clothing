@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import {Archivo} from "next/font/google";
+import {Manrope,Tenor_Sans} from "next/font/google";
 import "./styles.css";
 
-const bodyFont=Archivo({variable:"--font-body",subsets:["latin"],axes:["wdth"]});
-const displayFont=Archivo({variable:"--font-display",subsets:["latin"],axes:["wdth"]});
+const bodyFont=Manrope({variable:"--font-body",subsets:["latin"]});
+const displayFont=Tenor_Sans({variable:"--font-display",weight:"400",subsets:["latin"]});
 
 export const metadata: Metadata = {
-  title: "Mister Clothing — stock room",
-  description: "Private menswear stock and catalogue workspace for Mister Clothing",
+  title: "Mister Clothing",
+  description: "Private garment stock and catalogue workspace for Mister Clothing",
   robots: { index: false, follow: false }
 };
 
